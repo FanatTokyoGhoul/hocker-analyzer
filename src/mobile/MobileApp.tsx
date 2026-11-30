@@ -30,6 +30,7 @@ import { drawingTimes } from '../renderer/src/lib/drawingStops'
 import type { Exporter } from '../renderer/src/hooks/useExport'
 import { errorText } from '../renderer/src/lib/errors'
 import { NO_ZOOM, type ZoomView } from '../renderer/src/lib/geometry'
+import { formatTime } from '../renderer/src/lib/time'
 import { drawingVideoId, initialProjectState, projectReducer, redoLabel, undoLabel } from '../renderer/src/lib/projectState'
 import { locateMoment } from '../renderer/src/lib/videos'
 import { displayName, shareProject } from './mobileApi'
@@ -72,6 +73,9 @@ export default function MobileApp(): React.JSX.Element {
   const [appRoot, setAppRoot] = useState<HTMLDivElement | null>(null)
   const [fsSignal, setFsSignal] = useState(0)
   const [fsChrome, setFsChrome] = useState(true)
+  /** Выдвижной список моментов поверх видео в полном экране (только просмотр и переход). */
+  const [fsDrawer, setFsDrawer] = useState(false)
+  const fsListRef = useRef<HTMLUListElement | null>(null)
   const [fullscreen] = useFullscreen(appRoot, { key: fsSignal })
   // Android WebView не рассылает fullscreenchange — сверяем состояние по резолву промиса
   const toggleFullscreen = useCallback(() => {
@@ -137,6 +141,11 @@ export default function MobileApp(): React.JSX.Element {
     const timer = setTimeout(() => setFsChrome(false), 4000)
     return () => clearTimeout(timer)
   }, [fullscreen, fsChrome, clock.paused])
+
+  // вне полного экрана выдвижному списку моментов места нет — закрываем
+  useEffect(() => {
+    if (!fullscreen) setFsDrawer(false)
+  }, [fullscreen])
 
   const {
     draft,
@@ -305,13 +314,14 @@ export default function MobileApp(): React.JSX.Element {
   // ---------- кнопка «Назад» Android ----------
 
   // последние значения — в ref: слушатель регистрируется один раз
-  const back = useRef({ dialog, menu, tool, fullscreen, exitFs: toggleFullscreen, dirty })
-  back.current = { dialog, menu, tool, fullscreen, exitFs: toggleFullscreen, dirty }
+  const back = useRef({ dialog, menu, tool, fullscreen, fsDrawer, exitFs: toggleFullscreen, dirty })
+  back.current = { dialog, menu, tool, fullscreen, fsDrawer, exitFs: toggleFullscreen, dirty }
   useEffect(() => {
     const sub = CapApp.addListener('backButton', () => {
       const b = back.current
       if (b.dialog) return setDialog(null)
       if (b.menu) return setMenu(null)
+      if (b.fsDrawer) return setFsDrawer(false)
       if (b.tool !== 'none') return setTool('none')
       if (b.fullscreen) return b.exitFs()
       if (b.dirty && !window.confirm('Есть несохранённые изменения. Выйти? Черновик останется, его можно будет восстановить.')) return
@@ -323,11 +333,14 @@ export default function MobileApp(): React.JSX.Element {
   // ---------- разметка ----------
 
   const playingMoment = playlist.view ? moments.find((m) => m.id === playlist.view!.ids[playlist.view!.index]) : null
-  /** Кнопка «Моменты» в полном экране: выйти и прокрутить рабочую область к панели, как в портрете. */
-  const showMoments = (): void => {
-    toggleFullscreen()
-    setTimeout(() => appRoot?.querySelector('.m-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
-  }
+  /** Подсветка в списке: сейчас играет плейлист — текущий он, иначе — момент под плейхедом. */
+  const currentMoment = playingMoment ?? activeMoment
+  const drawerMoments = useMemo(() => [...moments].sort((a, b) => a.start - b.start), [moments])
+  // список сам догоняет текущий момент при перемотке и плейлисте
+  useEffect(() => {
+    if (!fsDrawer || !currentMoment) return
+    fsListRef.current?.querySelector(`[data-moment="${currentMoment.id}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [fsDrawer, currentMoment?.id])
   /** Выбор или запуск момента — скроллим к видео, чтобы было видно просмотр. */
   const atVideo = <T,>(fn: T): T =>
     ((...args: unknown[]) => {
@@ -339,7 +352,7 @@ export default function MobileApp(): React.JSX.Element {
   const tapStage = (e: React.MouseEvent): void => {
     if (clip || tool !== 'none' || menu === 'draw') return
     const el = e.target as HTMLElement
-    if (el.closest('button, a, input, textarea, select, .m-controls, .m-fs-bar, .banner, .draw-menu')) return
+    if (el.closest('button, a, input, textarea, select, .m-controls, .m-fs-handle, .m-fs-drawer, .banner, .draw-menu')) return
     const start = tapStart.current
     if (start && (Math.abs(e.clientX - start.x) > 12 || Math.abs(e.clientY - start.y) > 12)) return
     setFsChrome((v) => !v)
@@ -404,12 +417,42 @@ export default function MobileApp(): React.JSX.Element {
             tapStart.current = { x: e.clientX, y: e.clientY }
           }}
         >
+          {fullscreen && fsDrawer && (
+            <aside className="m-fs-drawer" aria-label="Список моментов">
+              <header className="m-fs-drawer-head">
+                <span>Моменты · {moments.length}</span>
+                <button type="button" className="m-fs-close" aria-label="Закрыть список" onClick={() => setFsDrawer(false)}>
+                  ✕
+                </button>
+              </header>
+              {drawerMoments.length === 0 ? (
+                <p className="m-fs-drawer-empty">Моментов пока нет</p>
+              ) : (
+                <ul className="m-fs-drawer-list" ref={fsListRef}>
+                  {drawerMoments.map((m, i) => (
+                    <li key={m.id} data-moment={m.id} className={m.id === currentMoment?.id ? 'is-current' : ''}>
+                      <button type="button" onClick={() => selectMoment(m)}>
+                        <span className="m-fs-num">{i + 1}</span>
+                        <span className="m-fs-name">{m.title}</span>
+                        <time>{formatTime(m.start, false)}</time>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </aside>
+          )}
           {fullscreen && (
-            <div className="m-fs-bar">
-              <button type="button" className="m-fs-moments" onClick={showMoments}>
-                Моменты {moments.length}
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`m-fs-handle${currentMoment ? ' is-hot' : ''}`}
+              aria-label={`Моменты: ${moments.length}`}
+              aria-expanded={fsDrawer}
+              onClick={() => setFsDrawer((v) => !v)}
+            >
+              <span className="m-fs-handle-label">Моменты</span>
+              <span className="m-fs-handle-count">{moments.length}</span>
+            </button>
           )}
           {project && (
             <VideoBar

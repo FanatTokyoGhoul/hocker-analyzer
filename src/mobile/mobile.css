@@ -609,35 +609,149 @@ kbd,
   pointer-events: auto;
   transition: opacity 0.2s, transform 0.2s;
 }
-.m-fs-bar {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  right: 4px;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
-  padding: 4px;
-  transition: opacity 0.2s, transform 0.2s;
-}
-.m-fs-moments {
-  padding: 9px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-  background: rgba(15, 18, 22, 0.55);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-}
 .m-app.is-fullscreen.is-chrome-hidden .m-controls,
-.m-app.is-fullscreen.is-chrome-hidden .m-fs-bar {
+.m-app.is-fullscreen.is-chrome-hidden .m-fs-handle {
   opacity: 0;
   pointer-events: none;
 }
 .m-app.is-fullscreen.is-chrome-hidden .m-controls {
   transform: translateY(6px);
+}
+/* Полупрозрачная ручка «Моменты» справа в фуллскрине: выдвигает список поверх видео. */
+.m-fs-handle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 14px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: rgba(15, 18, 22, 0.42);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.15;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transition: opacity 0.2s, background 0.2s, color 0.2s, right 0.18s ease-out;
+  pointer-events: auto;
+}
+/* список выдвинут — ручка едет за его край и закрывает его повторным тапом */
+.m-fs-drawer + .m-fs-handle {
+  right: min(70%, 320px);
+}
+.m-fs-handle-count {
+  writing-mode: horizontal-tb;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.m-fs-handle.is-hot {
+  background: rgba(15, 18, 22, 0.6);
+  border-color: var(--accent);
+}
+.m-fs-handle.is-hot .m-fs-handle-count {
+  color: var(--accent);
+  opacity: 1;
+}
+/* Выдвижной список моментов (справа): только название + переход по тапу. */
+.m-fs-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  width: min(70%, 320px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(10, 13, 16, 0.82);
+  backdrop-filter: blur(8px);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: auto;
+  animation: m-fs-drawer-in 0.18s ease-out;
+}
+@keyframes m-fs-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.m-fs-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 10px 8px;
+  color: #fff;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.m-fs-close {
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 16px;
+}
+.m-fs-drawer-empty {
+  margin: 0;
+  padding: 16px 12px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+}
+.m-fs-drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px calc(10px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+}
+.m-fs-drawer-list li > button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e8ecf1;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.m-fs-drawer-list .m-fs-num {
+  flex: none;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+.m-fs-drawer-list .m-fs-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-fs-drawer-list time {
+  flex: none;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+/* текущий момент — та же логика подсветки, что в панели и на таймлайне */
+.m-fs-drawer-list li.is-current > button {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: #fff;
 }
 /* панель инструментов рисования — целиком в кадре: отступ сверху (кнопка ✎) + поля снизу */
 .m-app.is-fullscreen .draw-panel {

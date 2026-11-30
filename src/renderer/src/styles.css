@@ -805,6 +805,7 @@ kbd {
 }
 .moment.is-active {
   box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-soft);
 }
 .moment.is-playing {
   border-color: var(--accent);

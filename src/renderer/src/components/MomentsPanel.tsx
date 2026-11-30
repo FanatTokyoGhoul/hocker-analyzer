@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { Moment } from '../../../shared/types'
 import { formatTime, parseTime } from '../lib/time'
 import { parseTags } from '../lib/projectState'
@@ -77,6 +77,7 @@ const MomentRow = memo(function MomentRow({
   return (
     <li
       className={`moment${active ? ' is-active' : ''}${playing ? ' is-playing' : ''}${editing ? ' is-editing' : ''}`}
+      data-moment={m.id}
       onClick={() => onSelect(m)}
       title="Перейти к началу момента"
     >
@@ -195,6 +196,19 @@ export const MomentsPanel = memo(function MomentsPanel(p: Props): React.JSX.Elem
   const visible = p.tagFilter ? p.moments.filter((m) => m.tags?.includes(p.tagFilter!)) : p.moments
   const playingId = p.playlist ? p.playlist.ids[p.playlist.index] : null
   const canAdd = p.draft.start !== null && p.draft.end !== null && p.draft.start !== p.draft.end
+  const listRef = useRef<HTMLUListElement | null>(null)
+  // при просмотре список догоняет момент, на котором стоит видео; если самой панели не видно
+  // (портрет — она под видео), не прыгаем — пусть человек сам решит, когда смотреть список
+  const trackedId = playingId ?? p.activeId
+  useEffect(() => {
+    if (!trackedId) return
+    const list = listRef.current
+    const row = list?.querySelector(`[data-moment="${trackedId}"]`)
+    if (!list || !row) return
+    const box = list.getBoundingClientRect()
+    if (box.bottom <= 0 || box.top >= innerHeight) return
+    row.scrollIntoView({ block: 'nearest' })
+  }, [trackedId])
 
   return (
     <aside className="panel">
@@ -261,7 +275,7 @@ export const MomentsPanel = memo(function MomentsPanel(p: Props): React.JSX.Elem
             {p.moments.length ? 'Нет моментов с этим тегом.' : 'Поставьте начало (I) и конец (O) и нажмите Enter.'}
           </p>
         ) : (
-          <ul className="moment-list">
+          <ul className="moment-list" ref={listRef}>
             {visible.map((m, i) => (
               <MomentRow
                 key={m.id}
