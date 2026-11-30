@@ -98,11 +98,19 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           mv artifacts/hockey-analyzer-android/app-release.apk "artifacts/HockeyAnalyzer-$V-android.apk"
+      - name: Текст релиза
+        id: notes
+        run: |
+          {
+            echo 'body<<NOTES_EOF'
+            cat .github/release-notes.md
+            echo 'NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
+          body: ${{ steps.notes.outputs.body }}
           files: |
             artifacts/HockeyAnalyzer-*-android.apk
             artifacts/hockey-analyzer-ubuntu-latest/*
             artifacts/hockey-analyzer-windows-latest/*
             artifacts/hockey-analyzer-macos-latest/*
-          body_path: .github/release-notes.md
