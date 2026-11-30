@@ -120,16 +120,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, sys, urllib.request, urllib.error
           body = open('.github/release-notes.md', encoding='utf-8').read()
           repo, tag, tok = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF_NAME'], os.environ['GH_TOKEN']
-          hdr = {'Authorization': f'Bearer {tok}', 'Accept': 'application/vnd.github+json'}
-          rel = json.load(urllib.request.urlopen(f'https://api.github.com/repos/{repo}/releases/tags/{tag}', headers=hdr))
-          patch = urllib.request.Request(
-              f'https://api.github.com/repos/{repo}/releases/{rel["id"]}',
-              data=json.dumps({'body': body}).encode(),
-              headers={**hdr, 'X-GitHub-Api-Version': '2022-11-28'},
-              method='PATCH')
-          urllib.request.urlopen(patch)
+          hdr = {'Authorization': f'Bearer {tok}', 'Accept': 'application/vnd.github+json',
+                 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28'}
+          try:
+              rel = json.load(urllib.request.urlopen(f'https://api.github.com/repos/{repo}/releases/tags/{tag}', headers=hdr))
+              patch = urllib.request.Request(
+                  f'https://api.github.com/repos/{repo}/releases/{rel["id"]}',
+                  data=json.dumps({'body': body}).encode(), headers=hdr, method='PATCH')
+              urllib.request.urlopen(patch)
+          except urllib.error.HTTPError as e:
+              sys.stderr.write(f'HTTP {e.code}: {e.read().decode(errors="replace")[:800]}\n')
+              sys.exit(1)
           print('описание релиза обновлено')
           PY
