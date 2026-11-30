@@ -104,7 +104,4 @@ jobs:
             artifacts/hockey-analyzer-ubuntu-latest/*
             artifacts/hockey-analyzer-windows-latest/*
             artifacts/hockey-analyzer-macos-latest/*
-          body: |
-            Десктоп: Windows (`.exe`), Linux (`.AppImage`, `.deb`), macOS (`.dmg`).
-            Телефон: Android APK (подписан релизным ключом, версия = номеру тега).
-            Лицензия — MIT.
+          body_path: .github/release-notes.md
