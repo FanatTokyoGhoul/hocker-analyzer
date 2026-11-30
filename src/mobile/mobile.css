@@ -188,6 +188,11 @@ kbd,
   top: 8px;
   right: 8px;
   bottom: 8px;
+  /* полоса контейнера не перехватывает тапы (ручка списка в фуллскрине); кнопки — живут сами */
+  pointer-events: none;
+}
+.fab-stack > * {
+  pointer-events: auto;
 }
 .fab {
   width: 46px;
