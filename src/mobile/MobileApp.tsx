@@ -372,7 +372,7 @@ export default function MobileApp(): React.JSX.Element {
   )
 
   return (
-    <div ref={setAppRoot} className={`m-app${fullscreen ? ' is-fullscreen' : ''}${fullscreen && !fsChrome ? ' is-chrome-hidden' : ''}`}>
+    <div ref={setAppRoot} className={`m-app${fullscreen ? ' is-fullscreen' : ''}${fullscreen && fsDrawer ? ' is-fs-list' : ''}${fullscreen && !fsChrome ? ' is-chrome-hidden' : ''}`}>
       <header className="m-bar">
         <button type="button" className="m-bar-btn" aria-label="Меню" aria-expanded={menu === 'main'} onClick={() => setMenu(menu === 'main' ? null : 'main')}>
           ☰

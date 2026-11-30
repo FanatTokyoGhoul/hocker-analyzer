@@ -761,7 +761,14 @@ kbd,
 /* меню рисования — поверх оверлея управления, иначе нижние кнопки панели недостижимы */
 .m-app.is-fullscreen .fab-stack,
 .m-app.is-fullscreen .m-tool-done {
-  z-index: 9;
+  z-index: 10;
+  transition: right 0.18s ease-out;
+}
+/* выдвинут список моментов — кнопки рисования и схем уезжают за его левый край,
+   иначе лежат поверх шапки drawer и перекрывают крестик закрытия */
+.m-app.is-fullscreen.is-fs-list .fab-stack,
+.m-app.is-fullscreen.is-fs-list .m-tool-done {
+  right: calc(min(70%, 320px) + 8px);
 }
 /* окна (схемы, настройки…) — поверх видео, тоже внутри экрана */
 .m-app.is-fullscreen .modal,
