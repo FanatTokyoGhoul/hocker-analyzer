@@ -126,7 +126,8 @@ jobs:
           hdr = {'Authorization': f'Bearer {tok}', 'Accept': 'application/vnd.github+json',
                  'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28'}
           try:
-              rel = json.load(urllib.request.urlopen(f'https://api.github.com/repos/{repo}/releases/tags/{tag}', headers=hdr))
+              rel = json.load(urllib.request.urlopen(
+                  urllib.request.Request(f'https://api.github.com/repos/{repo}/releases/tags/{tag}', headers=hdr)))
               patch = urllib.request.Request(
                   f'https://api.github.com/repos/{repo}/releases/{rel["id"]}',
                   data=json.dumps({'body': body}).encode(), headers=hdr, method='PATCH')
